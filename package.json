@@ -1,0 +1,9 @@
+{
+  "name": "com.virtuallme.template-viroo",
+  "version": "1.0.0",
+  "displayName": "VirtuALLme Template VIROO",
+  "description": "Instala o Template VIROO da VirtuALLme num projeto Unity vazio (6000.3.12f1): descarrega do GitHub privado as cenas, pastas VirtuALLme, pacotes e configurações, faz cópia de segurança e reinicia o Unity. Menu: VirtuALLme > Template VIROO.",
+  "unity": "6000.0",
+  "author": { "name": "VirtuALLme", "url": "https://virtuall.me" },
+  "keywords": ["virtuallme", "viroo", "template", "instalador"]
+}
