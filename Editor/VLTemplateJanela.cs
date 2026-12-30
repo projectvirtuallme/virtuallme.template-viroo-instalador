@@ -16,7 +16,23 @@ namespace VirtuALLme.TemplateViroo
         const string VersaoUnity = "6000.3.12f1";
         const string Marcador = "ProjectSettings/VirtuALLmeTemplate.json";
 
-        [Serializable] class Instalado { public string versao; public string data; }
+        [Serializable] class Instalado { public string versao; public string data; public bool abrir; }
+        const string CenaInicio = "Assets/VirtuALLme/SCENES/Inicio VirtuALLme.unity";
+
+        /// <summary>Depois da instalação (e do reinício), abre a cena de início do template.</summary>
+        [InitializeOnLoadMethod]
+        static void AbrirCenaInicial()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                var inst = LerInstalado();
+                if (inst == null || !inst.abrir || EditorApplication.isPlayingOrWillChangePlaymode) return;
+                inst.abrir = false;
+                File.WriteAllText(Path.Combine(Raiz, Marcador), JsonUtility.ToJson(inst, true));
+                if (File.Exists(Path.Combine(Raiz, CenaInicio)))
+                    UnityEditor.SceneManagement.EditorSceneManager.OpenScene(CenaInicio);
+            };
+        }
 
         string tokenColado = "", estado = "", versaoNova = "1.0.4", notas = "", senha = "", tokenLeitura = "", senhaNova = "", senhaNova2 = "";
         float progresso = -1;
@@ -108,8 +124,9 @@ namespace VirtuALLme.TemplateViroo
                 }
 
                 EditorGUILayout.Space(10);
-                admin = EditorGUILayout.Foldout(admin, "Publicar nova versão (administrador)", true);
-                if (admin)
+                // Só no projeto de origem do template: a equipa nunca vê esta parte.
+                if (ProjetoOrigem) admin = EditorGUILayout.Foldout(admin, "Publicar nova versão (administrador)", true);
+                if (ProjetoOrigem && admin)
                 {
                     EditorGUILayout.HelpBox("Usar só no projeto de origem do template (VIROO Model Demo). Cria um .zip com Assets, Packages e ProjectSettings deste projeto e publica-o como Release no GitHub. O token precisa de Contents: Read and write (e Administration: Read and write na primeira vez, para criar o repositório).", MessageType.None);
                     versaoNova = EditorGUILayout.TextField("Versão", versaoNova);
@@ -162,6 +179,8 @@ namespace VirtuALLme.TemplateViroo
         }
 
         static string Raiz => Directory.GetParent(Application.dataPath).FullName;
+        const string NomeProjetoOrigem = "VIROO Model Demo";
+        static bool ProjetoOrigem => string.Equals(Path.GetFileName(Raiz), NomeProjetoOrigem, StringComparison.OrdinalIgnoreCase);
 
         static string PastaPacote => UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(VLTemplateJanela).Assembly)?.resolvedPath;
         static string FicheiroAcesso => PastaPacote == null ? null : Path.Combine(PastaPacote, "Equipa~", "acesso.json");
@@ -256,7 +275,7 @@ namespace VirtuALLme.TemplateViroo
                 try { File.Delete(Path.Combine(raiz, "Packages", "packages-lock.json")); } catch { }
             }
 
-            File.WriteAllText(Path.Combine(raiz, Marcador), JsonUtility.ToJson(new Instalado { versao = versao, data = DateTime.Now.ToString("yyyy-MM-dd HH:mm") }, true));
+            File.WriteAllText(Path.Combine(raiz, Marcador), JsonUtility.ToJson(new Instalado { versao = versao, data = DateTime.Now.ToString("yyyy-MM-dd HH:mm"), abrir = true }, true));
             progresso(1);
         }
 
