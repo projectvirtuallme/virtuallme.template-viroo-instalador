@@ -48,11 +48,11 @@ namespace VirtuALLme.TemplateViroo
         [Serializable] class PedidoRepo { public string name; public string description; public bool @private = true; public bool auto_init = true; }
         [Serializable] class PedidoRelease { public string tag_name; public string name; public string body; }
 
-        static HttpClient Cliente(string token, bool redirecionar = true)
+        static HttpClient Cliente(string token, bool redirecionar = true, string aceitar = "application/vnd.github+json")
         {
             var h = new HttpClient(new HttpClientHandler { AllowAutoRedirect = redirecionar }) { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
             h.DefaultRequestHeaders.UserAgent.ParseAdd("VirtuALLme-TemplateViroo-Unity/1.0");
-            h.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+            h.DefaultRequestHeaders.Accept.ParseAdd(aceitar);
             if (!string.IsNullOrEmpty(token)) h.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             return h;
         }
@@ -92,14 +92,12 @@ namespace VirtuALLme.TemplateViroo
         public static async Task Descarregar(string token, Asset a, string destino, Action<float> progresso)
         {
             string url;
-            using (var h = Cliente(token, false))
+            using (var h = Cliente(token, false, "application/octet-stream"))
             {
                 var msg = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Dono}/{Repositorio}/releases/assets/{a.id}");
-                msg.Headers.Accept.Clear();
-                msg.Headers.Accept.ParseAdd("application/octet-stream");
                 var r = await h.SendAsync(msg, HttpCompletionOption.ResponseHeadersRead);
                 if ((int)r.StatusCode >= 300 && (int)r.StatusCode < 400 && r.Headers.Location != null) url = r.Headers.Location.ToString();
-                else if (r.IsSuccessStatusCode) { await Gravar(r, destino, a.size, progresso); return; }
+                else if (r.IsSuccessStatusCode) { await Gravar(r, destino, a.size, progresso); Validar(destino); return; }
                 else throw new ErroGitHub((int)r.StatusCode, Explicar((int)r.StatusCode, await r.Content.ReadAsStringAsync()));
             }
             using (var h = new HttpClient { Timeout = System.Threading.Timeout.InfiniteTimeSpan })
@@ -108,6 +106,15 @@ namespace VirtuALLme.TemplateViroo
                 if (!r.IsSuccessStatusCode) throw new ErroGitHub((int)r.StatusCode, "Falha no download (" + (int)r.StatusCode + ").");
                 await Gravar(r, destino, a.size, progresso);
             }
+            Validar(destino);
+        }
+
+        static void Validar(string ficheiro)
+        {
+            var b = new byte[2];
+            using (var f = File.OpenRead(ficheiro)) f.Read(b, 0, 2);
+            if (b[0] != (byte)'P' || b[1] != (byte)'K')
+                throw new Exception("O GitHub não devolveu o ficheiro .zip (resposta inesperada). Tente outra vez; se repetir, avise o administrador.");
         }
 
         static async Task Gravar(HttpResponseMessage r, string destino, long total, Action<float> progresso)
