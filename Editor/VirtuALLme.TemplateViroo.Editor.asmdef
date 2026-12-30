@@ -1,0 +1,14 @@
+{
+    "name": "VirtuALLme.TemplateViroo.Editor",
+    "rootNamespace": "VirtuALLme.TemplateViroo",
+    "references": [],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
